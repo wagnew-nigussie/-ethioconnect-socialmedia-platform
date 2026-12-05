@@ -10,3 +10,5 @@ dist-ssr/
 Thumbs.db
 .vite/
 coverage/
+vite.config.d.ts
+*.tsbuildinfo
