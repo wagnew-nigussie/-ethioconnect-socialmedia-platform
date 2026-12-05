@@ -12,3 +12,4 @@ Thumbs.db
 coverage/
 vite.config.d.ts
 *.tsbuildinfo
+vite.config.js
