@@ -18,10 +18,13 @@ export async function getFeed(
   });
   const authorIds = followed.map((f) => f.followingId);
   authorIds.push(viewerId);
-
   const where = {
     deletedAt: null,
     authorId: { in: authorIds },
+    author: {
+      blockers:  { none: { blockedId: viewerId } },
+      blockedBy: { none: { blockerId: viewerId } },
+    },
     OR: [
       { visibility: "PUBLIC" as const },
       { authorId: viewerId },
@@ -31,7 +34,6 @@ export async function getFeed(
       },
     ],
   };
-
   const rows = await prisma.post.findMany({
     where,
     select: {

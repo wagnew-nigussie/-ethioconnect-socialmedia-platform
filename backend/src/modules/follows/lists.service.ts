@@ -22,8 +22,30 @@ export async function listFollows(
 
   const where =
     direction === "followers"
-      ? { followingId: check.targetId, status: "accepted" }
-      : { followerId: check.targetId, status: "accepted" };
+      ? {
+          followingId: check.targetId,
+          status: "accepted",
+          ...(viewerId
+            ? {
+                follower: {
+                  blockers: { none: { blockedId: viewerId } },
+                  blockedBy: { none: { blockerId: viewerId } },
+                },
+              }
+            : {}),
+        }
+      : {
+          followerId: check.targetId,
+          status: "accepted",
+          ...(viewerId
+            ? {
+                following: {
+                  blockers: { none: { blockedId: viewerId } },
+                  blockedBy: { none: { blockerId: viewerId } },
+                },
+              }
+            : {}),
+        };
 
   const rows = await prisma.follow.findMany({
     where,

@@ -11,6 +11,7 @@ import { postsRouter } from "./modules/posts/posts.route.ts";
 import { followsRouter } from "./modules/follows/follows.route.ts";
 import { commentsRouter } from "./modules/comments/comments.route.ts";
 import { feedRouter } from "./modules/feed/feed.route.ts";
+import { blocksRouter } from "./modules/blocks/blocks.route.ts";
 export function createApp() {
   const app = express();
   app.use(express.json());
@@ -23,6 +24,7 @@ export function createApp() {
   app.use("/api/follows", followsRouter);
   app.use("/api", commentsRouter);
   app.use("/api/feed", feedRouter);
+  app.use("/api/blocks", blocksRouter);
     if (process.env.NODE_ENV !== "production") {
     app.use("/uploads", express.static(path.resolve(process.cwd(), "uploads")));
   }
