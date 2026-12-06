@@ -7,6 +7,7 @@ import { healthRouter } from "./routes/health.route.ts";
 import { notFound } from "./middleware/not-found.ts";
 import { errorHandler } from "./middleware/error-handler.ts";
 import { authRouter } from "./modules/auth/auth.route.ts";
+import { postsRouter } from "./modules/posts/posts.route.ts";
 export function createApp() {
   const app = express();
   app.use(express.json());
@@ -15,6 +16,7 @@ export function createApp() {
   app.use("/api/auth", authRouter);
   app.use("/api/admin", adminRouter);
   app.use("/api/users", usersRouter);
+  app.use("/api/posts", postsRouter);
     if (process.env.NODE_ENV !== "production") {
     app.use("/uploads", express.static(path.resolve(process.cwd(), "uploads")));
   }
