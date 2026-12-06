@@ -1,3 +1,4 @@
+import { usersRouter } from "./modules/users/users.route.ts";
 import { adminRouter } from "./modules/admin/admin.route.ts";
 import express from "express";
 import cookieParser from "cookie-parser";
@@ -13,6 +14,7 @@ export function createApp() {
   app.use("/api", healthRouter);
   app.use("/api/auth", authRouter);
   app.use("/api/admin", adminRouter);
+  app.use("/api/users", usersRouter);
   app.use(notFound);
   app.use(errorHandler);
 
