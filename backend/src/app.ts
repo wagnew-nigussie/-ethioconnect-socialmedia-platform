@@ -9,6 +9,7 @@ import { errorHandler } from "./middleware/error-handler.ts";
 import { authRouter } from "./modules/auth/auth.route.ts";
 import { postsRouter } from "./modules/posts/posts.route.ts";
 import { followsRouter } from "./modules/follows/follows.route.ts";
+import { commentsRouter } from "./modules/comments/comments.route.ts";
 export function createApp() {
   const app = express();
   app.use(express.json());
@@ -19,6 +20,7 @@ export function createApp() {
   app.use("/api/users", usersRouter);
   app.use("/api/posts", postsRouter);
   app.use("/api/follows", followsRouter);
+  app.use("/api", commentsRouter);
     if (process.env.NODE_ENV !== "production") {
     app.use("/uploads", express.static(path.resolve(process.cwd(), "uploads")));
   }
