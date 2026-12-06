@@ -52,8 +52,7 @@ export async function listCommentsController(req: Request, res: Response, next: 
         error: { message: "Invalid query", status: 400, details: query.error.flatten() },
       });
     }
-
-    const result = await listComments(params.data.id, query.data.cursor, query.data.limit);
+    const result = await listComments(params.data.id, req.user?.id ?? null, query.data.cursor, query.data.limit);
     if (!result.ok) {
       return res.status(404).json({ error: { message: "Post not found", status: 404 } });
     }

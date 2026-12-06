@@ -1,3 +1,4 @@
+import { loadPostForViewer } from "../posts/visibility.ts";
 import { prisma } from "../../db/prisma.ts";
 import {
   commentPublicSelect,
@@ -13,11 +14,8 @@ export async function createComment(
   authorId: string,
   input: CreateCommentInput,
 ): Promise<CreateCommentResult> {
-  const post = await prisma.post.findUnique({
-    where: { id: postId },
-    select: { id: true, deletedAt: true },
-  });
-  if (!post || post.deletedAt) return { ok: false, reason: "post_not_found" };
+    const post = await loadPostForViewer(postId, authorId);
+    if (!post) return { ok: false, reason: "post_not_found" };
 
   if (input.parentId) {
     const parent = await prisma.comment.findUnique({
@@ -50,14 +48,12 @@ export type ListCommentsResult =
 
 export async function listComments(
   postId: string,
+  viewerId: string | null,
   cursor: string | undefined,
   limit: number,
-): Promise<ListCommentsResult> {
-  const post = await prisma.post.findUnique({
-    where: { id: postId },
-    select: { id: true, deletedAt: true },
-  });
-  if (!post || post.deletedAt) return { ok: false, reason: "post_not_found" };
+): Promise<ListCommentsResult>  {
+      const post = await loadPostForViewer(postId, viewerId);
+  if (!post) return { ok: false, reason: "post_not_found" };
 
   const rows = await prisma.comment.findMany({
     where: {
