@@ -1,1 +1,9 @@
 generated/
+uploads/*
+!uploads/.gitkeep
+!uploads/avatars/
+!uploads/covers/
+uploads/avatars/*
+!uploads/avatars/.gitkeep
+uploads/covers/*
+!uploads/covers/.gitkeep

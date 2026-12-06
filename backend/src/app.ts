@@ -2,6 +2,7 @@ import { usersRouter } from "./modules/users/users.route.ts";
 import { adminRouter } from "./modules/admin/admin.route.ts";
 import express from "express";
 import cookieParser from "cookie-parser";
+import path from "node:path";
 import { healthRouter } from "./routes/health.route.ts";
 import { notFound } from "./middleware/not-found.ts";
 import { errorHandler } from "./middleware/error-handler.ts";
@@ -10,11 +11,13 @@ export function createApp() {
   const app = express();
   app.use(express.json());
   app.use(cookieParser());
-
   app.use("/api", healthRouter);
   app.use("/api/auth", authRouter);
   app.use("/api/admin", adminRouter);
   app.use("/api/users", usersRouter);
+    if (process.env.NODE_ENV !== "production") {
+    app.use("/uploads", express.static(path.resolve(process.cwd(), "uploads")));
+  }
   app.use(notFound);
   app.use(errorHandler);
 
