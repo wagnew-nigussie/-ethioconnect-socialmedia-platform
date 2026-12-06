@@ -1,5 +1,6 @@
-import { createApp } from "./app.js";
-import { config } from "./config/index.js";
+import "dotenv/config";
+import { createApp } from "./app.ts";
+import { config } from "./config/index.ts";
 
 const app = createApp();
 

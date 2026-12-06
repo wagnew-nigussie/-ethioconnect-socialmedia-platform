@@ -1,14 +1,18 @@
+import { adminRouter } from "./modules/admin/admin.route.ts";
 import express from "express";
-import { healthRouter } from "./routes/health.route.js";
-import { notFound } from "./middleware/not-found.js";
-import { errorHandler } from "./middleware/error-handler.js";
-
+import cookieParser from "cookie-parser";
+import { healthRouter } from "./routes/health.route.ts";
+import { notFound } from "./middleware/not-found.ts";
+import { errorHandler } from "./middleware/error-handler.ts";
+import { authRouter } from "./modules/auth/auth.route.ts";
 export function createApp() {
   const app = express();
   app.use(express.json());
+  app.use(cookieParser());
 
   app.use("/api", healthRouter);
-
+  app.use("/api/auth", authRouter);
+  app.use("/api/admin", adminRouter);
   app.use(notFound);
   app.use(errorHandler);
 
