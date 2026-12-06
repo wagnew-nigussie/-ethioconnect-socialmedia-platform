@@ -20,6 +20,7 @@ export async function updateOwnProfile(userId: string, input: UpdateProfileInput
   if (input.location !== undefined) data.location = input.location || null;
   if (input.website !== undefined) data.website = input.website === "" ? null : input.website;
   if (input.language !== undefined) data.language = input.language;
+    if (input.isPrivate !== undefined) data.isPrivate = input.isPrivate;
 
   if (Object.keys(data).length === 0) {
     return prisma.user.findUnique({

@@ -60,3 +60,53 @@ export async function createPost(
 
   return { ok: true, post };
 }
+export type EditPostResult =
+  | { ok: true; post: unknown }
+  | { ok: false; reason: "not_found" | "forbidden" | "time_window" };
+
+const EDIT_WINDOW_MS = 15 * 60 * 1000;
+
+export async function editPost(
+  postId: string,
+  userId: string,
+  input: { text?: string; hashtags?: string[] },
+): Promise<EditPostResult> {
+  const post = await prisma.post.findUnique({
+    where: { id: postId },
+    select: { id: true, authorId: true, createdAt: true, deletedAt: true },
+  });
+  if (!post || post.deletedAt) return { ok: false, reason: "not_found" };
+  if (post.authorId !== userId) return { ok: false, reason: "forbidden" };
+  if (Date.now() - post.createdAt.getTime() > EDIT_WINDOW_MS) {
+    return { ok: false, reason: "time_window" };
+  }
+
+  const data: Record<string, unknown> = {};
+  if (input.text !== undefined) data.text = input.text && input.text.trim().length > 0 ? input.text : null;
+  if (input.hashtags !== undefined) {
+    data.hashtags = Array.from(new Set(input.hashtags.map((h) => h.toLowerCase())));
+  }
+
+  const updated = await prisma.post.update({
+    where: { id: postId },
+    data,
+    select: postPublicSelect,
+  });
+  return { ok: true, post: updated };
+}
+
+export type DeletePostResult =
+  | { ok: true; alreadyDeleted: boolean }
+  | { ok: false; reason: "not_found" | "forbidden" };
+
+export async function softDeletePost(postId: string, userId: string): Promise<DeletePostResult> {
+  const post = await prisma.post.findUnique({
+    where: { id: postId },
+    select: { id: true, authorId: true, deletedAt: true },
+  });
+  if (!post) return { ok: false, reason: "not_found" };
+  if (post.authorId !== userId) return { ok: false, reason: "forbidden" };
+  if (post.deletedAt) return { ok: true, alreadyDeleted: true };
+  await prisma.post.update({ where: { id: postId }, data: { deletedAt: new Date() } });
+  return { ok: true, alreadyDeleted: false };
+}

@@ -52,6 +52,7 @@ model User {
     auditLogs AuditLog[]
       passwordResetTokens PasswordResetToken[]
         defaultPostVisibility PostVisibility @default(PUBLIC)
+          isPrivate             Boolean        @default(false)
   posts         Post[]
   likes         Like[]
   comments      Comment[]

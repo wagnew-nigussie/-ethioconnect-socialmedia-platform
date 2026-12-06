@@ -65,3 +65,20 @@ export const postPublicSelect = {
     orderBy: { order: "asc" as const },
   },
 } as const;
+export const updatePostSchema = z
+  .object({
+    text: z.string().max(5000).optional(),
+    hashtags: z
+      .array(z.string().min(1).max(50).regex(HASHTAG, "Hashtags may contain only letters, digits, and underscores"))
+      .max(10)
+      .optional(),
+  })
+  .refine((v) => v.text !== undefined || v.hashtags !== undefined, {
+    message: "Nothing to update",
+  });
+
+export type UpdatePostInput = z.infer<typeof updatePostSchema>;
+
+export const postIdParamSchema = z.object({
+  id: z.string().min(1),
+});

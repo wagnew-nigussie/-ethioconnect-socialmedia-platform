@@ -6,6 +6,7 @@ export const updateProfileSchema = z.object({
   location: z.string().max(100).optional(),
   website: z.union([z.string().url().max(200), z.literal("")]).optional(),
   language: z.enum(["en", "am"]).optional(),
+    isPrivate: z.boolean().optional(),
 });
 
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
