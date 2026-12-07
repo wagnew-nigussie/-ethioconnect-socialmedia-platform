@@ -19,4 +19,9 @@ describe("Feed and content routes", () => {
     const res = await request(app).post("/api/posts").send({});
     expect([400, 401, 403]).toContain(res.status);
   });
+
+  it("rejects unauthenticated lookup of non-existent post id with 401, 403, or 404", async () => {
+    const res = await request(app).get("/api/posts/non-existent-id-check");
+    expect([401, 403, 404]).toContain(res.status);
+  });
 });
