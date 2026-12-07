@@ -5,13 +5,14 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "vitest run",
     "dev": "tsx watch src/index.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/index.js",
     "db:check": "tsx scripts/check-db.ts",
     "db:reset": "tsx scripts/db-reset.ts",
-    "media:sweep": "tsx scripts/sweep-media.ts"
+    "media:sweep": "tsx scripts/sweep-media.ts",
+    "test:watch": "vitest"
   },
   "keywords": [],
   "author": "",
@@ -37,7 +38,10 @@
     "@types/express": "^5.0.6",
     "@types/multer": "^2.3.0",
     "@types/node": "^26.6.11",
+    "@types/supertest": "^7.2.1",
+    "supertest": "^7.3.2",
     "tsx": "^4.23.15",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
   }
 }
