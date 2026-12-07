@@ -4,7 +4,7 @@ import { useAdmin, useAuth, useFeed } from "./lib/index.ts";
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "/api";
 
 export default function App() {
-  const { token, user, loading: authLoading, login, logout } = useAuth();
+  const { token, user, loading: authLoading, login, refresh, logout } = useAuth();
   const { posts, loading: feedLoading, error: feedError, loadFeed, publishPost } = useFeed();
   const { logs, busy: adminBusy, error: adminError, loadAuditLogs, moderateUser, moderatePost } = useAdmin();
   const [identifier, setIdentifier] = useState("");
@@ -89,9 +89,17 @@ export default function App() {
             <p className="text-xs text-slate-500">Backend: {backendOk === null ? "checking..." : backendOk ? "ok" : "unreachable"}</p>
           </div>
           {user ? (
-            <button type="button" onClick={() => void logout()} className="rounded-lg bg-slate-800 px-3 py-1.5 text-sm text-white">
-              Sign out ({user.username})
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => void refresh().then(() => setStatusMsg("Session refreshed.")).catch((err) => setStatusMsg(err instanceof Error ? err.message : "Refresh failed."))} className="rounded-lg border px-3 py-1.5 text-xs font-medium">
+                Refresh token
+              </button>
+              <button type="button" onClick={() => void logout()} className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-white">
+                Sign out ({user.username})
+              </button>
+              <button type="button" onClick={() => void logout(true)} className="rounded-lg bg-red-700 px-3 py-1.5 text-xs font-medium text-white">
+                Sign out all
+              </button>
+            </div>
           ) : null}
         </header>
 
