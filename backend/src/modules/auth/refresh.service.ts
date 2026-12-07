@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { prisma } from "../../db/prisma.ts";
 import { audit } from "./audit.ts";
+import type { SafeAuthUser } from "./login.service.ts";
 import {
   issueAccessToken,
   generateRefreshToken,
@@ -8,10 +9,19 @@ import {
 } from "./tokens.ts";
 
 export type RefreshResult =
-  | { ok: true; accessToken: string; newRefreshToken: string; newRefreshExpiresAt: Date }
+  | {
+      ok: true;
+      accessToken: string;
+      newRefreshToken: string;
+      newRefreshExpiresAt: Date;
+      user: SafeAuthUser;
+    }
   | { ok: false; reason: "missing" | "invalid" | "expired" | "revoked" | "reuse" };
 
-export async function refresh(rawToken: string, meta: { ipAddress?: string; userAgent?: string } = {}): Promise<RefreshResult> {
+export async function refresh(
+  rawToken: string,
+  meta: { ipAddress?: string; userAgent?: string } = {},
+): Promise<RefreshResult> {
   if (!rawToken) return { ok: false, reason: "missing" };
 
   const tokenHash = hashRefreshToken(rawToken);
@@ -36,7 +46,28 @@ export async function refresh(rawToken: string, meta: { ipAddress?: string; user
     return { ok: false, reason: "expired" };
   }
 
-  const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { id: true, role: true, status: true } });
+  const user = await prisma.user.findUnique({
+    where: { id: session.userId },
+    select: {
+      id: true,
+      username: true,
+      email: true,
+      fullName: true,
+      displayName: true,
+      role: true,
+      status: true,
+      language: true,
+      profilePhotoUrl: true,
+      coverPhotoUrl: true,
+      isCreator: true,
+      isPrivate: true,
+      defaultPostVisibility: true,
+      messagePrivacy: true,
+      showOnlineStatus: true,
+      dataSaver: true,
+      ethiopianCalendar: true,
+    },
+  });
   if (!user || user.status !== "ACTIVE") {
     await prisma.session.update({ where: { id: session.id }, data: { revokedAt: new Date() } });
     await audit({ userId: session.userId, action: "refresh.user_inactive", ...meta });
@@ -55,10 +86,21 @@ export async function refresh(rawToken: string, meta: { ipAddress?: string; user
         ipAddress: meta.ipAddress ?? null,
       },
     }),
+    prisma.user.update({
+      where: { id: user.id },
+      data: { lastActiveAt: new Date() },
+    }),
   ]);
 
   const accessToken = await issueAccessToken(user.id, user.role);
   await audit({ userId: user.id, action: "refresh.success", ...meta });
 
-  return { ok: true, accessToken, newRefreshToken: next.raw, newRefreshExpiresAt: next.expiresAt };
+  const { status: _status, ...safeUser } = user;
+  return {
+    ok: true,
+    accessToken,
+    newRefreshToken: next.raw,
+    newRefreshExpiresAt: next.expiresAt,
+    user: safeUser,
+  };
 }

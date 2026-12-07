@@ -6,12 +6,14 @@ import { actionReportController } from "./admin-report-action.controller.ts";
 import { hidePostController, unhidePostController } from "./admin-posts.controller.ts";
 import { suspendUserController, reinstateUserController } from "./admin-users.controller.ts";
 import { listAuditLogsController } from "./admin-audit.controller.ts";
+import { adminExtraRouter } from "./admin-extra.route.ts";
+
 export const adminRouter = Router();
 
 adminRouter.get(
   "/reports",
   requireRole("PLATFORM_ADMIN", "MODERATOR"),
-  listReportsController
+  listReportsController,
 );
 adminRouter.patch(
   "/reports/:id",
@@ -48,3 +50,5 @@ adminRouter.get(
   requireRole("PLATFORM_ADMIN", "MODERATOR"),
   pingController,
 );
+
+adminRouter.use(adminExtraRouter);

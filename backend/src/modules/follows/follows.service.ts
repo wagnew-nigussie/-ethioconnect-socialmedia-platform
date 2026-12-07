@@ -1,5 +1,6 @@
 import { prisma } from "../../db/prisma.ts";
 import { followPublicSelect } from "./follows.schema.ts";
+import { createNotification } from "../notifications/notifications.service.ts";
 
 export type FollowResult =
   | { ok: true; status: "accepted" | "pending" }
@@ -39,10 +40,22 @@ export async function followUser(
   await prisma.follow.create({
     data: { followerId, followingId: target.id, status },
   });
+
+  await createNotification({
+    recipientId: target.id,
+    actorId: followerId,
+    type: status === "pending" ? "FOLLOW_REQUEST" : "NEW_FOLLOWER",
+    entityType: "user",
+    entityId: followerId,
+  });
+
   return { ok: true, status };
 }
 
-export async function unfollowUser(followerId: string, targetUsername: string): Promise<{ ok: true; removed: boolean } | { ok: false; reason: "not_found" }> {
+export async function unfollowUser(
+  followerId: string,
+  targetUsername: string,
+): Promise<{ ok: true; removed: boolean } | { ok: false; reason: "not_found" }> {
   const target = await prisma.user.findUnique({
     where: { username: targetUsername },
     select: { id: true },
@@ -77,10 +90,22 @@ export async function approveRequest(userId: string, requesterUsername: string):
     data: { status: "accepted" },
   });
   if (result.count === 0) return { ok: false, reason: "not_found" };
+
+  await createNotification({
+    recipientId: requester.id,
+    actorId: userId,
+    type: "FOLLOW_APPROVED",
+    entityType: "user",
+    entityId: userId,
+  });
+
   return { ok: true };
 }
 
-export async function declineRequest(userId: string, requesterUsername: string): Promise<{ ok: true; removed: boolean } | { ok: false; reason: "not_found" }> {
+export async function declineRequest(
+  userId: string,
+  requesterUsername: string,
+): Promise<{ ok: true; removed: boolean } | { ok: false; reason: "not_found" }> {
   const requester = await prisma.user.findUnique({
     where: { username: requesterUsername },
     select: { id: true },

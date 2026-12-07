@@ -13,24 +13,32 @@ export class ConflictError extends Error {
 
 export async function registerUser(input: RegisterInput) {
   const existing = await prisma.user.findFirst({
-    where: { OR: [{ email: input.email }, { username: input.username }] },
+    where: {
+      OR: [
+        { email: input.email.toLowerCase() },
+        { username: input.username },
+      ],
+    },
     select: { email: true, username: true },
   });
   if (existing) {
-    if (existing.email === input.email) throw new ConflictError("email");
+    if (existing.email.toLowerCase() === input.email.toLowerCase()) throw new ConflictError("email");
     if (existing.username.toLowerCase() === input.username.toLowerCase())
       throw new ConflictError("username");
   }
 
-  const passwordHash = await bcrypt.hash(input.password, 10);
+  const passwordHash = await bcrypt.hash(input.password, 12);
 
   const user = await prisma.user.create({
     data: {
-      email: input.email,
+      email: input.email.toLowerCase(),
       username: input.username,
       fullName: input.fullName,
+      displayName: input.fullName.slice(0, 50),
       passwordHash,
       status: "PENDING_VERIFICATION",
+      termsVersion: "1.0",
+      termsAcceptedAt: new Date(),
     },
     select: { id: true, email: true, username: true },
   });

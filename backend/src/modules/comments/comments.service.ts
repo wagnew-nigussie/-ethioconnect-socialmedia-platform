@@ -1,9 +1,7 @@
 import { loadPostForViewer } from "../posts/visibility.ts";
 import { prisma } from "../../db/prisma.ts";
-import {
-  commentPublicSelect,
-  type CreateCommentInput,
-} from "./comments.schema.ts";
+import { commentPublicSelect, type CreateCommentInput } from "./comments.schema.ts";
+import { createNotification } from "../notifications/notifications.service.ts";
 
 export type CreateCommentResult =
   | { ok: true; comment: unknown }
@@ -14,13 +12,14 @@ export async function createComment(
   authorId: string,
   input: CreateCommentInput,
 ): Promise<CreateCommentResult> {
-    const post = await loadPostForViewer(postId, authorId);
-    if (!post) return { ok: false, reason: "post_not_found" };
+  const post = await loadPostForViewer(postId, authorId);
+  if (!post) return { ok: false, reason: "post_not_found" };
 
+  let parentAuthorId: string | null = null;
   if (input.parentId) {
     const parent = await prisma.comment.findUnique({
       where: { id: input.parentId },
-      select: { id: true, postId: true, parentId: true, deletedAt: true },
+      select: { id: true, postId: true, parentId: true, authorId: true, deletedAt: true },
     });
     if (!parent || parent.deletedAt || parent.postId !== postId) {
       return { ok: false, reason: "parent_not_found" };
@@ -28,6 +27,7 @@ export async function createComment(
     if (parent.parentId) {
       return { ok: false, reason: "parent_is_reply" };
     }
+    parentAuthorId = parent.authorId;
   }
 
   const comment = await prisma.comment.create({
@@ -39,6 +39,27 @@ export async function createComment(
     },
     select: commentPublicSelect,
   });
+
+  if (parentAuthorId) {
+    await createNotification({
+      recipientId: parentAuthorId,
+      actorId: authorId,
+      type: "COMMENT_REPLY",
+      entityType: "post",
+      entityId: postId,
+      body: input.text.slice(0, 120),
+    });
+  } else {
+    await createNotification({
+      recipientId: post.authorId,
+      actorId: authorId,
+      type: "POST_COMMENT",
+      entityType: "post",
+      entityId: postId,
+      body: input.text.slice(0, 120),
+    });
+  }
+
   return { ok: true, comment };
 }
 
@@ -51,8 +72,8 @@ export async function listComments(
   viewerId: string | null,
   cursor: string | undefined,
   limit: number,
-): Promise<ListCommentsResult>  {
-      const post = await loadPostForViewer(postId, viewerId);
+): Promise<ListCommentsResult> {
+  const post = await loadPostForViewer(postId, viewerId);
   if (!post) return { ok: false, reason: "post_not_found" };
 
   const rows = await prisma.comment.findMany({

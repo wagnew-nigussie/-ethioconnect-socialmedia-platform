@@ -4,9 +4,9 @@ generator client {
   moduleFormat        = "cjs"
   importFileExtension = "ts"
 }
+
 datasource db {
   provider = "postgresql"
-  
 }
 
 enum UserRole {
@@ -25,44 +25,96 @@ enum UserStatus {
   SUSPENDED
 }
 
+enum PostVisibility {
+  PUBLIC
+  FOLLOWERS
+  PRIVATE
+}
+
 model User {
-  id                  String     @id @default(cuid())
-  email               String     @unique
-  username            String     @unique
-  passwordHash        String
-  fullName            String
-  displayName         String?
-  bio                 String?    @db.VarChar(300)
-  profilePhotoUrl     String?
-  coverPhotoUrl       String?
-  location            String?
-  website             String?
-  language            String     @default("en")
-  role                UserRole   @default(USER)
-  status              UserStatus @default(PENDING_VERIFICATION)
-  emailVerifiedAt     DateTime?
-  failedLoginCount    Int        @default(0)
-  lockedUntil         DateTime?
-  deactivatedAt       DateTime?
-  deletionRequestedAt DateTime?
-  createdAt           DateTime   @default(now())
-  updatedAt           DateTime   @updatedAt
-  sessions            Session[]
-  emailVerificationTokens  EmailVerificationToken[]
-    auditLogs AuditLog[]
-      passwordResetTokens PasswordResetToken[]
-        defaultPostVisibility PostVisibility @default(PUBLIC)
-          isPrivate             Boolean        @default(false)
-  posts         Post[]
-  likes         Like[]
-  comments      Comment[]
-  mentions      Mention[]
-  reports       Report[]
-  followers     Follow[] @relation("following")
-  following     Follow[] @relation("follower")
-  blockers      Block[]  @relation("blocker")
-  blockedBy     Block[]  @relation("blocked")
-    reviewedReports Report[] @relation("reportReviewer")
+  id                    String         @id @default(cuid())
+  email                 String         @unique
+  phone                 String?        @unique
+  username              String         @unique
+  passwordHash          String
+  fullName              String
+  displayName           String?
+  bio                   String?        @db.VarChar(300)
+  profilePhotoUrl       String?
+  coverPhotoUrl         String?
+  location              String?
+  website               String?
+  language              String         @default("en")
+  role                  UserRole       @default(USER)
+  status                UserStatus     @default(PENDING_VERIFICATION)
+  emailVerifiedAt       DateTime?
+  phoneVerifiedAt       DateTime?
+  lastActiveAt          DateTime?
+  suspendedUntil        DateTime?
+  failedLoginCount      Int            @default(0)
+  lockedUntil           DateTime?
+  deactivatedAt         DateTime?
+  deletionRequestedAt   DateTime?
+  deletedAt             DateTime?
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+  defaultPostVisibility PostVisibility @default(PUBLIC)
+  isPrivate             Boolean        @default(false)
+  isCreator             Boolean        @default(false)
+  messagePrivacy        String         @default("EVERYONE")
+  showOnlineStatus      Boolean        @default(true)
+  dataSaver             Boolean        @default(false)
+  ethiopianCalendar     Boolean        @default(false)
+  termsVersion          String         @default("1.0")
+  termsAcceptedAt       DateTime?
+
+  sessions                Session[]
+  emailVerificationTokens EmailVerificationToken[]
+  auditLogs               AuditLog[]
+  passwordResetTokens     PasswordResetToken[]
+  posts                   Post[]
+  likes                   Like[]
+  bookmarks               Bookmark[]
+  comments                Comment[]
+  mentions                Mention[]
+  reports                 Report[]                 @relation("reportSubmitter")
+  reviewedReports         Report[]                 @relation("reportReviewer")
+  assignedReports         Report[]                 @relation("reportAssignedModerator")
+  appealReviewedReports   Report[]                 @relation("reportAppealReviewer")
+  moderationActions       ModerationAction[]
+  followers               Follow[]                 @relation("following")
+  following               Follow[]                 @relation("follower")
+  blockers                Block[]                  @relation("blocker")
+  blockedBy               Block[]                  @relation("blocked")
+  mediaAssets             MediaAsset[]
+  albums                  Album[]
+  reels                   Reel[]
+  reelLikes               ReelLike[]
+  reelComments            ReelComment[]
+  stories                 Story[]
+  storyViews              StoryView[]
+  storyReactions          StoryReaction[]
+  audioTracks             AudioTrack[]
+  audioLikes              AudioLike[]
+  audioComments           AudioComment[]
+  audioPlays              AudioPlay[]
+  playlists               Playlist[]
+  copyrightComplaints     CopyrightComplaint[]
+  createdConversations    Conversation[]           @relation("conversationCreator")
+  conversationMemberships ConversationParticipant[]
+  messages                Message[]
+  messageReads            MessageRead[]
+  hiddenMessages          MessageHidden[]
+  ownedGroups             Group[]                  @relation("groupOwner")
+  groupMemberships        GroupMember[]
+  receivedNotifications   Notification[]           @relation("notificationRecipient")
+  actedNotifications      Notification[]           @relation("notificationActor")
+  notificationPreference  NotificationPreference?
+  updatedSettings         SystemSetting[]
+  dataExports             DataExportRequest[]
+  liveStreams             LiveStream[]
+  liveComments            LiveComment[]
+
   @@index([email])
   @@index([username])
   @@index([status])
@@ -83,6 +135,7 @@ model Session {
   @@index([userId])
   @@index([expiresAt])
 }
+
 model EmailVerificationToken {
   id        String    @id @default(cuid())
   userId    String
@@ -95,6 +148,7 @@ model EmailVerificationToken {
   @@index([userId])
   @@index([expiresAt])
 }
+
 model AuditLog {
   id        String   @id @default(cuid())
   userId    String?
@@ -109,6 +163,7 @@ model AuditLog {
   @@index([action])
   @@index([createdAt])
 }
+
 model PasswordResetToken {
   id        String    @id @default(cuid())
   userId    String
@@ -121,32 +176,35 @@ model PasswordResetToken {
   @@index([userId])
   @@index([expiresAt])
 }
-enum PostVisibility {
-  PUBLIC
-  FOLLOWERS
-  PRIVATE
-}
 
 model Post {
-  id         String         @id @default(cuid())
-  authorId   String
-  author     User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  text       String?        @db.Text
-  visibility PostVisibility @default(PUBLIC)
-  hashtags   String[]
-  createdAt  DateTime       @default(now())
-  updatedAt  DateTime       @updatedAt
-  deletedAt  DateTime?
-    isHidden  Boolean  @default(false)
-  likes      Like[]
-  comments   Comment[]
-  media      PostMedia[]
-  mentions   Mention[]
-  reports    Report[]
+  id               String         @id @default(cuid())
+  authorId         String
+  author           User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  text             String?        @db.Text
+  visibility       PostVisibility @default(PUBLIC)
+  hashtags         String[]
+  groupId          String?
+  group            Group?         @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  sharedFromPostId String?
+  sharedFrom       Post?          @relation("PostShares", fields: [sharedFromPostId], references: [id], onDelete: SetNull)
+  shares           Post[]         @relation("PostShares")
+  isPinned         Boolean        @default(false)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  deletedAt        DateTime?
+  isHidden         Boolean        @default(false)
+  likes            Like[]
+  bookmarks        Bookmark[]
+  comments         Comment[]
+  media            PostMedia[]
+  mentions         Mention[]
+  reports          Report[]
 
   @@index([authorId, createdAt])
+  @@index([groupId, createdAt])
   @@index([createdAt])
-    @@index([isHidden])
+  @@index([isHidden])
 }
 
 model PostMedia {
@@ -186,6 +244,17 @@ model Like {
 
   @@unique([userId, postId])
   @@index([postId])
+}
+
+model Bookmark {
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([userId, postId])
+  @@index([userId, createdAt])
 }
 
 model Comment {
@@ -231,24 +300,486 @@ model Block {
 }
 
 model Report {
-  id         String   @id @default(cuid())
-  reporterId String
-  reporter   User     @relation(fields: [reporterId], references: [id], onDelete: Cascade)
-  targetType String
-  targetId   String
-  reason     String
-  details    String?  @db.VarChar(500)
-  status     String   @default("pending")
-  postId     String?
-  post       Post?    @relation(fields: [postId], references: [id], onDelete: SetNull)
-  commentId  String?
-  comment    Comment? @relation(fields: [commentId], references: [id], onDelete: SetNull)
-  createdAt  DateTime @default(now())
-  notes        String?   @db.VarChar(500)
-  reviewedAt   DateTime?
-  reviewedById String?
-  reviewedBy   User?     @relation("reportReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  id                  String    @id @default(cuid())
+  reporterId          String
+  reporter            User      @relation("reportSubmitter", fields: [reporterId], references: [id], onDelete: Cascade)
+  targetType          String
+  targetId            String
+  reason              String
+  details             String?   @db.VarChar(500)
+  status              String    @default("pending")
+  priority            Int       @default(0)
+  assignedModeratorId String?
+  assignedModerator   User?     @relation("reportAssignedModerator", fields: [assignedModeratorId], references: [id], onDelete: SetNull)
+  postId              String?
+  post                Post?     @relation(fields: [postId], references: [id], onDelete: SetNull)
+  commentId           String?
+  comment             Comment?  @relation(fields: [commentId], references: [id], onDelete: SetNull)
+  createdAt           DateTime  @default(now())
+  notes               String?   @db.VarChar(500)
+  reviewedAt          DateTime?
+  reviewedById        String?
+  reviewedBy          User?     @relation("reportReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  appealedAt          DateTime?
+  appealReason        String?   @db.VarChar(500)
+  appealStatus        String?
+  appealReviewedById  String?
+  appealReviewedBy    User?     @relation("reportAppealReviewer", fields: [appealReviewedById], references: [id], onDelete: SetNull)
+  appealNotes         String?   @db.VarChar(500)
+  actions             ModerationAction[]
+
   @@unique([reporterId, targetType, targetId, reason])
   @@index([status, createdAt])
   @@index([targetType, targetId])
+}
+
+model ModerationAction {
+  id          String   @id @default(cuid())
+  reportId    String?
+  report      Report?  @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  moderatorId String
+  moderator   User     @relation(fields: [moderatorId], references: [id], onDelete: Cascade)
+  action      String
+  targetType  String
+  targetId    String
+  reason      String   @db.VarChar(500)
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  @@index([reportId])
+  @@index([targetType, targetId])
+}
+
+model MediaAsset {
+  id               String         @id @default(cuid())
+  ownerId          String
+  owner            User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  kind             String
+  url              String
+  thumbnailUrl     String?
+  mimeType         String
+  originalFilename String?
+  sizeBytes        Int
+  width            Int?
+  height           Int?
+  durationSeconds  Int?
+  visibility       PostVisibility @default(PUBLIC)
+  processingStatus String         @default("READY")
+  createdAt        DateTime       @default(now())
+  deletedAt        DateTime?
+  albumMedia       AlbumMedia[]
+
+  @@index([ownerId, createdAt])
+}
+
+model Album {
+  id          String         @id @default(cuid())
+  ownerId     String
+  owner       User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  title       String         @db.VarChar(100)
+  description String?        @db.VarChar(500)
+  visibility  PostVisibility @default(PUBLIC)
+  coverUrl    String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  deletedAt   DateTime?
+  items       AlbumMedia[]
+
+  @@index([ownerId, createdAt])
+}
+
+model AlbumMedia {
+  albumId String
+  mediaId String
+  order   Int        @default(0)
+  album   Album      @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  media   MediaAsset @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@id([albumId, mediaId])
+}
+
+model Reel {
+  id              String         @id @default(cuid())
+  creatorId       String
+  creator         User           @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  mediaUrl        String
+  thumbnailUrl    String?
+  durationSeconds Int?
+  caption         String?        @db.VarChar(2000)
+  hashtags        String[]
+  visibility      PostVisibility @default(PUBLIC)
+  isHidden        Boolean        @default(false)
+  viewCount       Int            @default(0)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  deletedAt       DateTime?
+  likes           ReelLike[]
+  comments        ReelComment[]
+
+  @@index([creatorId, createdAt])
+  @@index([createdAt])
+}
+
+model ReelLike {
+  id        String   @id @default(cuid())
+  reelId    String
+  reel      Reel     @relation(fields: [reelId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([reelId, userId])
+}
+
+model ReelComment {
+  id        String    @id @default(cuid())
+  reelId    String
+  reel      Reel      @relation(fields: [reelId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  text      String    @db.VarChar(1000)
+  createdAt DateTime  @default(now())
+  deletedAt DateTime?
+
+  @@index([reelId, createdAt])
+}
+
+model Story {
+  id         String          @id @default(cuid())
+  authorId   String
+  author     User            @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  mediaUrl   String
+  mediaKind  String
+  caption    String?         @db.VarChar(500)
+  visibility PostVisibility  @default(FOLLOWERS)
+  isHidden   Boolean         @default(false)
+  expiresAt  DateTime
+  createdAt  DateTime        @default(now())
+  deletedAt  DateTime?
+  views      StoryView[]
+  reactions  StoryReaction[]
+
+  @@index([authorId, expiresAt])
+  @@index([expiresAt])
+}
+
+model StoryView {
+  storyId  String
+  viewerId String
+  viewedAt DateTime @default(now())
+  story    Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  viewer   User     @relation(fields: [viewerId], references: [id], onDelete: Cascade)
+
+  @@id([storyId, viewerId])
+}
+
+model StoryReaction {
+  storyId   String
+  userId    String
+  emoji     String
+  createdAt DateTime @default(now())
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([storyId, userId])
+}
+
+model AudioTrack {
+  id              String          @id @default(cuid())
+  artistId        String
+  artist          User            @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  title           String          @db.VarChar(120)
+  description     String?         @db.VarChar(1000)
+  genre           String?         @db.VarChar(50)
+  language        String?         @db.VarChar(20)
+  audioUrl        String
+  coverUrl        String?
+  durationSeconds Int?
+  rightsConfirmed Boolean         @default(false)
+  rightsStatement String?         @db.VarChar(500)
+  visibility      PostVisibility  @default(PUBLIC)
+  isHidden        Boolean         @default(false)
+  playCount       Int             @default(0)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  deletedAt       DateTime?
+  likes           AudioLike[]
+  comments        AudioComment[]
+  plays           AudioPlay[]
+  playlists       PlaylistTrack[]
+
+  @@index([artistId, createdAt])
+  @@index([playCount])
+}
+
+model AudioLike {
+  id        String     @id @default(cuid())
+  trackId   String
+  track     AudioTrack @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime   @default(now())
+
+  @@unique([trackId, userId])
+}
+
+model AudioComment {
+  id        String     @id @default(cuid())
+  trackId   String
+  track     AudioTrack @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  text      String     @db.VarChar(1000)
+  createdAt DateTime   @default(now())
+  deletedAt DateTime?
+
+  @@index([trackId, createdAt])
+}
+
+model AudioPlay {
+  id       String     @id @default(cuid())
+  trackId  String
+  track    AudioTrack @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  userId   String?
+  user     User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+  playedAt DateTime   @default(now())
+
+  @@index([trackId, userId, playedAt])
+}
+
+model Playlist {
+  id          String          @id @default(cuid())
+  ownerId     String
+  owner       User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  title       String          @db.VarChar(100)
+  description String?         @db.VarChar(500)
+  coverUrl    String?
+  visibility  PostVisibility  @default(PUBLIC)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  deletedAt   DateTime?
+  tracks      PlaylistTrack[]
+
+  @@index([ownerId, createdAt])
+}
+
+model PlaylistTrack {
+  playlistId String
+  trackId    String
+  order      Int        @default(0)
+  addedAt    DateTime   @default(now())
+  playlist   Playlist   @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  track      AudioTrack @relation(fields: [trackId], references: [id], onDelete: Cascade)
+
+  @@id([playlistId, trackId])
+}
+
+model CopyrightComplaint {
+  id              String    @id @default(cuid())
+  reporterId      String?
+  reporter        User?     @relation(fields: [reporterId], references: [id], onDelete: SetNull)
+  claimantName    String    @db.VarChar(120)
+  claimantContact String    @db.VarChar(200)
+  workTitle       String    @db.VarChar(200)
+  trackId         String?
+  trackUrl        String    @db.VarChar(500)
+  statement       String    @db.VarChar(2000)
+  status          String    @default("pending")
+  notes           String?   @db.VarChar(500)
+  createdAt       DateTime  @default(now())
+  reviewedAt      DateTime?
+}
+
+model Conversation {
+  id            String                    @id @default(cuid())
+  type          String                    @default("DIRECT")
+  title         String?                   @db.VarChar(100)
+  createdById   String
+  createdBy     User                      @relation("conversationCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  lastMessageAt DateTime?
+  createdAt     DateTime                  @default(now())
+  updatedAt     DateTime                  @updatedAt
+  participants  ConversationParticipant[]
+  messages      Message[]
+
+  @@index([lastMessageAt])
+}
+
+model ConversationParticipant {
+  conversationId String
+  userId         String
+  role           String       @default("MEMBER")
+  joinedAt       DateTime     @default(now())
+  lastReadAt     DateTime?
+  leftAt         DateTime?
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id             String          @id @default(cuid())
+  conversationId String
+  senderId       String
+  type           String          @default("TEXT")
+  body           String?         @db.VarChar(2000)
+  mediaUrl       String?
+  replyToId      String?
+  deletedForAllAt DateTime?
+  createdAt      DateTime        @default(now())
+  conversation   Conversation    @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         User            @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  replyTo        Message?        @relation("MessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies        Message[]       @relation("MessageReplies")
+  reads          MessageRead[]
+  hiddenFor      MessageHidden[]
+
+  @@index([conversationId, createdAt])
+}
+
+model MessageRead {
+  messageId String
+  userId    String
+  readAt    DateTime @default(now())
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, userId])
+}
+
+model MessageHidden {
+  messageId String
+  userId    String
+  hiddenAt  DateTime @default(now())
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, userId])
+}
+
+model Group {
+  id             String        @id @default(cuid())
+  name           String        @db.VarChar(60)
+  slug           String        @unique @db.VarChar(80)
+  description    String?       @db.VarChar(1000)
+  rules          String?       @db.Text
+  coverUrl       String?
+  ownerId        String
+  owner          User          @relation("groupOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  privacy        String        @default("PUBLIC")
+  membershipRule String        @default("OPEN_TO_ALL")
+  memberCount    Int           @default(1)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  deletedAt      DateTime?
+  members        GroupMember[]
+  posts          Post[]
+
+  @@index([privacy, memberCount])
+}
+
+model GroupMember {
+  groupId  String
+  userId   String
+  role     String    @default("MEMBER")
+  status   String    @default("ACTIVE")
+  joinedAt DateTime  @default(now())
+  leftAt   DateTime?
+  group    Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, userId])
+  @@index([userId, status])
+  @@index([groupId, status])
+}
+
+model Notification {
+  id          String    @id @default(cuid())
+  recipientId String
+  actorId     String?
+  type        String
+  entityType  String?
+  entityId    String?
+  title       String?
+  body        String?
+  readAt      DateTime?
+  createdAt   DateTime  @default(now())
+  recipient   User      @relation("notificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  actor       User?     @relation("notificationActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([recipientId, readAt, createdAt])
+  @@index([recipientId, createdAt])
+}
+
+model NotificationPreference {
+  userId             String   @id
+  likes              Boolean  @default(true)
+  comments           Boolean  @default(true)
+  follows            Boolean  @default(true)
+  mentions           Boolean  @default(true)
+  messages           Boolean  @default(true)
+  groups             Boolean  @default(true)
+  emailNotifications Boolean  @default(true)
+  updatedAt          DateTime @updatedAt
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model SystemSetting {
+  key         String   @id
+  value       Json
+  description String?
+  updatedById String?
+  updatedBy   User?    @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  updatedAt   DateTime @updatedAt
+}
+
+model FeatureFlag {
+  key         String   @id
+  description String?
+  isEnabled   Boolean  @default(false)
+  updatedAt   DateTime @updatedAt
+}
+
+model DataExportRequest {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status    String   @default("READY")
+  payload   Json
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model LiveStream {
+  id          String         @id @default(cuid())
+  hostId      String
+  host        User           @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  title       String         @db.VarChar(120)
+  description String?        @db.VarChar(500)
+  status      String         @default("LIVE")
+  visibility  PostVisibility @default(PUBLIC)
+  viewerCount Int            @default(0)
+  startedAt   DateTime       @default(now())
+  endedAt     DateTime?
+  createdAt   DateTime       @default(now())
+  comments    LiveComment[]
+
+  @@index([status, startedAt])
+}
+
+model LiveComment {
+  id        String    @id @default(cuid())
+  streamId  String
+  stream    LiveStream @relation(fields: [streamId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content   String    @db.VarChar(500)
+  createdAt DateTime  @default(now())
+  deletedAt DateTime?
+
+  @@index([streamId, createdAt])
 }

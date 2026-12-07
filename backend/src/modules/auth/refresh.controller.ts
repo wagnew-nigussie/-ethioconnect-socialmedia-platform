@@ -6,7 +6,7 @@ const reasons: Record<string, { status: number; message: string }> = {
   invalid: { status: 401, message: "Invalid refresh token" },
   expired: { status: 401, message: "Refresh token expired" },
   revoked: { status: 401, message: "Refresh token revoked" },
-  reuse:   { status: 401, message: "Session reuse detected. Please log in again." },
+  reuse: { status: 401, message: "Session reuse detected. Please log in again." },
 };
 
 export async function refreshController(req: Request, res: Response, next: NextFunction) {
@@ -25,13 +25,13 @@ export async function refreshController(req: Request, res: Response, next: NextF
 
     res.cookie("refresh_token", result.newRefreshToken, {
       httpOnly: true,
-      sameSite: "lax",
+      sameSite: "strict",
       secure: process.env.NODE_ENV === "production",
       expires: result.newRefreshExpiresAt,
       path: "/api/auth",
     });
 
-    return res.status(200).json({ accessToken: result.accessToken });
+    return res.status(200).json({ accessToken: result.accessToken, user: result.user });
   } catch (err) {
     return next(err);
   }

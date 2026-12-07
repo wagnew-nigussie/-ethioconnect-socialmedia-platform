@@ -8,7 +8,7 @@ export async function getProfileController(req: Request, res: Response, next: Ne
     if (!username) {
       return res.status(400).json({ error: { message: "Missing username", status: 400 } });
     }
-    const profile = await getPublicProfile(username);
+    const profile = await getPublicProfile(username, req.user?.id ?? null);
     if (!profile) {
       return res.status(404).json({ error: { message: "User not found", status: 404 } });
     }

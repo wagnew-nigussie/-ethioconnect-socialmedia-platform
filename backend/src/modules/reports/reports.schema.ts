@@ -1,7 +1,27 @@
 import { z } from "zod";
 
-export const TARGET_TYPES = ["post", "comment", "profile", "message", "media"] as const;
-export const REASONS = ["spam", "harassment", "violence", "sexual", "misinformation", "copyright", "other"] as const;
+export const TARGET_TYPES = [
+  "post",
+  "comment",
+  "profile",
+  "message",
+  "media",
+  "reel",
+  "audio_track",
+  "story",
+  "group",
+  "live_stream",
+] as const;
+
+export const REASONS = [
+  "spam",
+  "harassment",
+  "violence",
+  "sexual",
+  "misinformation",
+  "copyright",
+  "other",
+] as const;
 
 export const createReportSchema = z.object({
   targetType: z.enum(TARGET_TYPES),
@@ -24,5 +44,8 @@ export const reportListItemSelect = {
   reason: true,
   details: true,
   status: true,
+  notes: true,
+  appealedAt: true,
+  appealStatus: true,
   createdAt: true,
 } as const;

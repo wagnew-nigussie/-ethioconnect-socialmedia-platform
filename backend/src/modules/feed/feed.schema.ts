@@ -9,9 +9,12 @@ export type FeedQuery = z.infer<typeof feedQuerySchema>;
 
 export const feedItemSelect = {
   id: true,
+  authorId: true,
   text: true,
   visibility: true,
   hashtags: true,
+  isHidden: true,
+  sharedFromPostId: true,
   createdAt: true,
   updatedAt: true,
   author: {
@@ -19,11 +22,35 @@ export const feedItemSelect = {
       id: true,
       username: true,
       displayName: true,
+      fullName: true,
       profilePhotoUrl: true,
     },
   },
   media: {
     select: { id: true, url: true, kind: true, width: true, height: true, order: true },
     orderBy: { order: "asc" as const },
+  },
+  sharedFrom: {
+    select: {
+      id: true,
+      text: true,
+      visibility: true,
+      createdAt: true,
+      deletedAt: true,
+      isHidden: true,
+      author: {
+        select: {
+          id: true,
+          username: true,
+          displayName: true,
+          fullName: true,
+          profilePhotoUrl: true,
+        },
+      },
+      media: {
+        select: { id: true, url: true, kind: true, width: true, height: true, order: true },
+        orderBy: { order: "asc" as const },
+      },
+    },
   },
 } as const;

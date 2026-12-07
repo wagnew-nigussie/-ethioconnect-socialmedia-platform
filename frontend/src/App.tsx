@@ -1,3 +1,4 @@
+import { createComment, likePost, unlikePost, type FeedPost } from "./lib/feed";
 import { type FormEvent, useEffect, useState } from "react";
 import { useAdmin, useAuth, useFeed } from "./lib/index.ts";
 
@@ -15,6 +16,7 @@ export default function App() {
   const [modDuration, setModDuration] = useState("1");
   const [targetPostId, setTargetPostId] = useState("");
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [backendOk, setBackendOk] = useState<boolean | null>(null);
 
   const isAdmin = user?.role === "PLATFORM_ADMIN";
@@ -39,6 +41,30 @@ export default function App() {
       setStatusMsg("Signed in successfully.");
     } catch (err) {
       setStatusMsg(err instanceof Error ? err.message : "Sign-in failed.");
+    }
+  }
+
+  async function handleToggleLike(post: FeedPost) {
+    if (!token) return;
+    setStatusMsg(null);
+    try {
+      if (post.likedByMe) { await unlikePost(post.id, token); } else { await likePost(post.id, token); }
+      await loadFeed(token);
+    } catch (err) {
+      setStatusMsg(err instanceof Error ? err.message : "Failed to update like.");
+    }
+  }
+
+  async function handleAddComment(postId: string) {
+    const text = (commentDrafts[postId] ?? "").trim();
+    if (!token || !text) return;
+    setStatusMsg(null);
+    try {
+      await createComment(postId, text, token);
+      setCommentDrafts((prev) => ({ ...prev, [postId]: "" }));
+      await loadFeed(token);
+    } catch (err) {
+      setStatusMsg(err instanceof Error ? err.message : "Failed to post comment.");
     }
   }
 
@@ -168,8 +194,8 @@ export default function App() {
             <ul className="space-y-3">
               {posts.map((post) => (
                 <li key={post.id} className="rounded-lg border border-slate-200 p-3">
-                  <p className="text-sm text-slate-800">{post.content}</p>
-                  <span className="mt-1 block text-xs text-slate-400">{post.createdAt}</span>
+                  <p className="text-sm text-slate-800">{post.text ?? post.content}</p>
+                  <div className="mt-2 flex items-center gap-3 text-xs text-slate-500"><button type="button" onClick={() => handleToggleLike(post)} className="rounded border px-2 py-1 text-slate-700 hover:bg-slate-100">{post.likedByMe ? "Unlike" : "Like"} ({post.likeCount ?? 0})</button><span>{post.createdAt}</span></div><div className="mt-2 flex gap-2"><input value={commentDrafts[post.id] ?? ""} onChange={(e) => setCommentDrafts((prev) => ({ ...prev, [post.id]: e.target.value }))} placeholder="Write a comment..." className="flex-1 rounded border px-2 py-1 text-xs" /><button type="button" onClick={() => handleAddComment(post.id)} className="rounded border px-2 py-1 text-xs hover:bg-slate-100">Comment</button></div>
                 </li>
               ))}
             </ul>

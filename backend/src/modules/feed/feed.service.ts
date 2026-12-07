@@ -18,10 +18,13 @@ export async function getFeed(
   });
   const authorIds = followed.map((f) => f.followingId);
   authorIds.push(viewerId);
-    const where = {
+
+  const where = {
     deletedAt: null,
+    groupId: null,
     authorId: { in: authorIds },
     author: {
+      status: "ACTIVE" as const,
       blockers: { none: { blockedId: viewerId } },
       blockedBy: { none: { blockerId: viewerId } },
     },
@@ -35,12 +38,14 @@ export async function getFeed(
       },
     ],
   };
+
   const rows = await prisma.post.findMany({
     where,
     select: {
       ...feedItemSelect,
       likes: { where: { userId: viewerId }, select: { id: true } },
-      _count: { select: { likes: true, comments: true } },
+      bookmarks: { where: { userId: viewerId }, select: { userId: true } },
+      _count: { select: { likes: true, comments: true, shares: true, bookmarks: true } },
     },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: limit + 1,
@@ -52,13 +57,16 @@ export async function getFeed(
   const nextCursor = hasMore ? page[page.length - 1].id : null;
 
   const items = page.map((p) => {
-    const { likes, _count, ...rest } = p;
+    const { likes, bookmarks, _count, ...rest } = p;
     return {
       ...rest,
       edited: p.updatedAt.getTime() > p.createdAt.getTime(),
       likeCount: _count.likes,
       commentCount: _count.comments,
+      shareCount: _count.shares,
+      bookmarkCount: _count.bookmarks,
       likedByMe: likes.length > 0,
+      bookmarkedByMe: bookmarks.length > 0,
     };
   });
 

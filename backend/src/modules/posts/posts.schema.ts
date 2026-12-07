@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const HASHTAG = /^[A-Za-z0-9_]+$/;
+const HASHTAG = /^[\p{L}\p{N}_]+$/u;
 const USERNAME = /^[A-Za-z][A-Za-z0-9_]*$/;
 
 export const mediaItemSchema = z.object({
@@ -14,7 +14,7 @@ export const createPostSchema = z
   .object({
     text: z.string().max(5000).optional(),
     hashtags: z
-      .array(z.string().min(1).max(50).regex(HASHTAG, "Hashtags may contain only letters, digits, and underscores"))
+      .array(z.string().min(1).max(50).regex(HASHTAG, "Invalid hashtag format"))
       .max(10)
       .optional(),
     mentions: z
@@ -23,6 +23,7 @@ export const createPostSchema = z
       .optional(),
     visibility: z.enum(["PUBLIC", "FOLLOWERS", "PRIVATE"]).optional(),
     media: z.array(mediaItemSchema).max(10).optional(),
+    groupId: z.string().min(1).optional(),
   })
   .refine(
     (v) =>
@@ -48,6 +49,10 @@ export const postPublicSelect = {
   text: true,
   visibility: true,
   hashtags: true,
+  groupId: true,
+  sharedFromPostId: true,
+  isPinned: true,
+  isHidden: true,
   createdAt: true,
   updatedAt: true,
   deletedAt: true,
@@ -64,20 +69,50 @@ export const postPublicSelect = {
     select: { id: true, url: true, kind: true, width: true, height: true, order: true },
     orderBy: { order: "asc" as const },
   },
+  sharedFrom: {
+    select: {
+      id: true,
+      text: true,
+      visibility: true,
+      createdAt: true,
+      deletedAt: true,
+      isHidden: true,
+      author: {
+        select: {
+          id: true,
+          username: true,
+          displayName: true,
+          fullName: true,
+          profilePhotoUrl: true,
+        },
+      },
+      media: {
+        select: { id: true, url: true, kind: true, width: true, height: true, order: true },
+        orderBy: { order: "asc" as const },
+      },
+    },
+  },
 } as const;
+
 export const updatePostSchema = z
   .object({
     text: z.string().max(5000).optional(),
     hashtags: z
-      .array(z.string().min(1).max(50).regex(HASHTAG, "Hashtags may contain only letters, digits, and underscores"))
+      .array(z.string().min(1).max(50).regex(HASHTAG, "Invalid hashtag format"))
       .max(10)
       .optional(),
+    visibility: z.enum(["PUBLIC", "FOLLOWERS", "PRIVATE"]).optional(),
   })
-  .refine((v) => v.text !== undefined || v.hashtags !== undefined, {
+  .refine((v) => v.text !== undefined || v.hashtags !== undefined || v.visibility !== undefined, {
     message: "Nothing to update",
   });
 
 export type UpdatePostInput = z.infer<typeof updatePostSchema>;
+
+export const sharePostSchema = z.object({
+  text: z.string().max(500).optional(),
+  visibility: z.enum(["PUBLIC", "FOLLOWERS", "PRIVATE"]).default("PUBLIC"),
+});
 
 export const postIdParamSchema = z.object({
   id: z.string().min(1),

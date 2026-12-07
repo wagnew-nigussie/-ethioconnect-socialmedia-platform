@@ -1,5 +1,6 @@
 import { prisma } from "../../db/prisma.ts";
 import { loadPostForViewer, type ViewerId } from "./visibility.ts";
+import { createNotification } from "../notifications/notifications.service.ts";
 
 export type LikeResult =
   | { ok: true; liked: boolean; likeCount: number }
@@ -10,11 +11,23 @@ export async function likePost(postId: string, viewerId: ViewerId): Promise<Like
   const post = await loadPostForViewer(postId, viewerId);
   if (!post) return { ok: false, reason: "not_found" };
 
-  await prisma.like.upsert({
+  const existing = await prisma.like.findUnique({
     where: { userId_postId: { userId: viewerId, postId } },
-    update: {},
-    create: { userId: viewerId, postId },
+    select: { id: true },
   });
+
+  if (!existing) {
+    await prisma.like.create({
+      data: { userId: viewerId, postId },
+    });
+    await createNotification({
+      recipientId: post.authorId,
+      actorId: viewerId,
+      type: "POST_LIKE",
+      entityType: "post",
+      entityId: postId,
+    });
+  }
 
   const likeCount = await prisma.like.count({ where: { postId } });
   return { ok: true, liked: true, likeCount };

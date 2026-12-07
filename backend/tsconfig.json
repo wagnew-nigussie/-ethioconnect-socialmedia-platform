@@ -4,7 +4,7 @@
     "module": "esnext",
     "moduleResolution": "bundler",
     "outDir": "dist",
-    "rootDir": ".", 
+    "rootDir": ".",
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
@@ -13,8 +13,15 @@
     "declaration": false,
     "sourceMap": true,
     "allowImportingTsExtensions": true,
-    "noEmit": true
+    "noEmit": false,
+    "rewriteRelativeImportExtensions": true
   },
-  "include": ["src/**/*.ts", "generated/**/*.ts"],
-  "exclude": ["node_modules", "dist"]
+  "include": [
+    "src/**/*.ts",
+    "generated/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist"
+  ]
 }
