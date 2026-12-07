@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "test:guards": "node -e 'const fs=require(\"fs\"),path=require(\"path\"),{execFileSync}=require(\"child_process\");const dir=path.resolve(\"src/lib/__tests__\");const files=fs.readdirSync(dir).filter(f=>f.startsWith(\"guards-\")&&f.endsWith(\".test.ts\")).sort();for(const f of files){execFileSync(\"npx\",[\"tsx\",path.join(dir,f)],{stdio:\"inherit\"});}console.log(\"GUARD_TESTS_PASSED:\",files.length);'"
+    "test:guards": "node -e 'const fs=require(\"fs\"),path=require(\"path\"),{execFileSync}=require(\"child_process\");const dir=path.resolve(\"src/lib/__tests__\");const files=fs.readdirSync(dir).filter(f=>f.startsWith(\"guards-\")&&f.endsWith(\".test.ts\")).sort();for(const f of files){execFileSync(\"npx\",[\"tsx\",path.join(dir,f)],{stdio:\"inherit\"});}console.log(\"GUARD_TESTS_PASSED:\",files.length);'",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "react": "^18.3.1",
