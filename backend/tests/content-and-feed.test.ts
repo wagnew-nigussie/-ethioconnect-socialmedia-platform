@@ -1,0 +1,17 @@
+import { describe, expect, it } from "vitest";
+import request from "supertest";
+import { createApp } from "../src/app.ts";
+
+describe("Feed and content routes", () => {
+  const app = createApp();
+
+  it("rejects unauthenticated access to /api/feed with 401 or 403", async () => {
+    const res = await request(app).get("/api/feed");
+    expect([401, 403]).toContain(res.status);
+  });
+
+  it("rejects unauthenticated post creation on /api/posts with 401 or 403", async () => {
+    const res = await request(app).post("/api/posts").send({ content: "Unauthenticated test post" });
+    expect([401, 403]).toContain(res.status);
+  });
+});
