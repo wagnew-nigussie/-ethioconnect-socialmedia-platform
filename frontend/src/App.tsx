@@ -1,69 +1,105 @@
-import { useEffect, useState } from "react";
-
-type HealthState = "checking" | "ok" | "unreachable";
+import { type FormEvent, useEffect, useState } from "react";
+import { useAuth, useFeed } from "./lib/index.ts";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "/api";
 
 export default function App() {
-  const [state, setState] = useState<HealthState>("checking");
-  const [detail, setDetail] = useState<string>("");
+  const { token, user, loading: authLoading, login, logout } = useAuth();
+  const { posts, loading: feedLoading, error: feedError, loadFeed, publishPost } = useFeed();
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
+  const [content, setContent] = useState("");
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [backendOk, setBackendOk] = useState<boolean | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
-
-    async function check() {
-      try {
-        const res = await fetch(`${API_BASE}/health`);
-        const body = await res.json();
-        if (cancelled) return;
-        if (res.ok && body?.status === "ok") {
-          setState("ok");
-          setDetail("Backend responded with status: ok");
-        } else {
-          setState("unreachable");
-          setDetail(`Unexpected response: ${res.status}`);
-        }
-      } catch (err) {
-        if (cancelled) return;
-        setState("unreachable");
-        setDetail(err instanceof Error ? err.message : "Network error");
-      }
-    }
-
-    check();
-    return () => {
-      cancelled = true;
-    };
+    fetch(`${API_BASE}/health`)
+      .then((r) => r.ok)
+      .then((ok) => setBackendOk(ok))
+      .catch(() => setBackendOk(false));
   }, []);
 
-  const badge =
-    state === "checking"
-      ? "bg-slate-200 text-slate-800"
-      : state === "ok"
-      ? "bg-brand-500 text-white"
-      : "bg-red-500 text-white";
+  useEffect(() => {
+    void loadFeed(token);
+  }, [loadFeed, token]);
 
-  const label =
-    state === "checking"
-      ? "Checking backend..."
-      : state === "ok"
-      ? "Backend: ok"
-      : "Backend: unreachable";
+  async function handleLogin(e: FormEvent) {
+    e.preventDefault();
+    setStatusMsg(null);
+    try {
+      await login(identifier.trim(), password);
+      setPassword("");
+      setStatusMsg("Signed in successfully.");
+    } catch (err) {
+      setStatusMsg(err instanceof Error ? err.message : "Sign-in failed.");
+    }
+  }
+
+  async function handlePublish(e: FormEvent) {
+    e.preventDefault();
+    if (!token || !content.trim()) return;
+    setStatusMsg(null);
+    try {
+      await publishPost(content.trim(), token);
+      setContent("");
+      setStatusMsg("Post published.");
+    } catch (err) {
+      setStatusMsg(err instanceof Error ? err.message : "Failed to publish post.");
+    }
+  }
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-slate-50 p-6">
-      <div className="w-full max-w-md rounded-xl bg-white shadow p-8 space-y-4 text-center">
-        <h1 className="text-2xl font-bold text-slate-900">EthioConnect</h1>
-        <p className="text-slate-600 text-sm">
-          Frontend scaffold &mdash; connectivity check
-        </p>
-        <span
-          className={`inline-block rounded-full px-4 py-1 text-sm font-medium ${badge}`}
-          aria-live="polite"
-        >
-          {label}
-        </span>
-        {detail && <p className="text-xs text-slate-500 break-words">{detail}</p>}
+    <main className="min-h-screen bg-slate-50 text-slate-900 p-6">
+      <div className="mx-auto max-w-2xl space-y-6">
+        <header className="flex items-center justify-between rounded-xl bg-white p-5 shadow-sm">
+          <div>
+            <h1 className="text-xl font-bold">EthioConnect</h1>
+            <p className="text-xs text-slate-500">Backend: {backendOk === null ? "checking..." : backendOk ? "ok" : "unreachable"}</p>
+          </div>
+          {user ? (
+            <button type="button" onClick={() => void logout()} className="rounded-lg bg-slate-800 px-3 py-1.5 text-sm text-white">
+              Sign out ({user.username})
+            </button>
+          ) : null}
+        </header>
+
+        {!token ? (
+          <form onSubmit={handleLogin} className="space-y-3 rounded-xl bg-white p-5 shadow-sm">
+            <h2 className="font-semibold">Sign in</h2>
+            <input value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder="Username or email" className="w-full rounded-lg border px-3 py-2 text-sm" required />
+            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" className="w-full rounded-lg border px-3 py-2 text-sm" required />
+            <button type="submit" disabled={authLoading} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
+              {authLoading ? "Signing in..." : "Sign in"}
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={handlePublish} className="space-y-3 rounded-xl bg-white p-5 shadow-sm">
+            <h2 className="font-semibold">Create post</h2>
+            <textarea value={content} onChange={(e) => setContent(e.target.value)} rows={3} placeholder="Share an update with EthioConnect..." className="w-full rounded-lg border px-3 py-2 text-sm" required />
+            <button type="submit" className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white">Publish</button>
+          </form>
+        )}
+
+        {statusMsg && <p className="text-sm text-slate-700">{statusMsg}</p>}
+        {feedError && <p className="text-sm text-red-600">{feedError}</p>}
+
+        <section className="space-y-3 rounded-xl bg-white p-5 shadow-sm">
+          <h2 className="font-semibold">Feed</h2>
+          {feedLoading ? (
+            <p className="text-sm text-slate-500">Loading feed...</p>
+          ) : posts.length === 0 ? (
+            <p className="text-sm text-slate-500">No posts available yet.</p>
+          ) : (
+            <ul className="space-y-3">
+              {posts.map((post) => (
+                <li key={post.id} className="rounded-lg border border-slate-200 p-3">
+                  <p className="text-sm text-slate-800">{post.content}</p>
+                  <span className="mt-1 block text-xs text-slate-400">{post.createdAt}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
     </main>
   );
