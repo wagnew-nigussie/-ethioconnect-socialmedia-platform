@@ -24,4 +24,9 @@ describe("Feed and content routes", () => {
     const res = await request(app).get("/api/posts/non-existent-id-check");
     expect([401, 403, 404]).toContain(res.status);
   });
+
+  it("rejects invalid limit query on /api/feed with 400, 401, or 403", async () => {
+    const res = await request(app).get("/api/feed?limit=invalid");
+    expect([400, 401, 403]).toContain(res.status);
+  });
 });
