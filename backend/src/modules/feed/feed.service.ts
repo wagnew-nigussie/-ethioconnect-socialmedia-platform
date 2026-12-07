@@ -18,17 +18,18 @@ export async function getFeed(
   });
   const authorIds = followed.map((f) => f.followingId);
   authorIds.push(viewerId);
-  const where = {
+    const where = {
     deletedAt: null,
     authorId: { in: authorIds },
     author: {
-      blockers:  { none: { blockedId: viewerId } },
+      blockers: { none: { blockedId: viewerId } },
       blockedBy: { none: { blockerId: viewerId } },
     },
     OR: [
-      { visibility: "PUBLIC" as const },
+      { isHidden: false, visibility: "PUBLIC" as const },
       { authorId: viewerId },
       {
+        isHidden: false,
         visibility: "FOLLOWERS" as const,
         author: { followers: { some: { followerId: viewerId, status: "accepted" } } },
       },

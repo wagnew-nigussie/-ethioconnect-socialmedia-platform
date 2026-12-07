@@ -62,6 +62,7 @@ model User {
   following     Follow[] @relation("follower")
   blockers      Block[]  @relation("blocker")
   blockedBy     Block[]  @relation("blocked")
+    reviewedReports Report[] @relation("reportReviewer")
   @@index([email])
   @@index([username])
   @@index([status])
@@ -136,6 +137,7 @@ model Post {
   createdAt  DateTime       @default(now())
   updatedAt  DateTime       @updatedAt
   deletedAt  DateTime?
+    isHidden  Boolean  @default(false)
   likes      Like[]
   comments   Comment[]
   media      PostMedia[]
@@ -144,6 +146,7 @@ model Post {
 
   @@index([authorId, createdAt])
   @@index([createdAt])
+    @@index([isHidden])
 }
 
 model PostMedia {
@@ -241,7 +244,10 @@ model Report {
   commentId  String?
   comment    Comment? @relation(fields: [commentId], references: [id], onDelete: SetNull)
   createdAt  DateTime @default(now())
-
+  notes        String?   @db.VarChar(500)
+  reviewedAt   DateTime?
+  reviewedById String?
+  reviewedBy   User?     @relation("reportReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
   @@unique([reporterId, targetType, targetId, reason])
   @@index([status, createdAt])
   @@index([targetType, targetId])

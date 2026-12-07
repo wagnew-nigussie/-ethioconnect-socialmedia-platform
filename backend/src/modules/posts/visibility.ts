@@ -17,9 +17,21 @@ export async function isBlockedBetween(a: string, b: string): Promise<boolean> {
 
 export async function canViewPost(
   viewerId: ViewerId,
-  post: { id: string; authorId: string; visibility: "PUBLIC" | "FOLLOWERS" | "PRIVATE"; deletedAt: Date | null },
+  post: {
+    id: string;
+    authorId: string;
+    visibility: "PUBLIC" | "FOLLOWERS" | "PRIVATE";
+    deletedAt: Date | null;
+    isHidden: boolean;
+  },
+  viewerRole?: string | null,
 ): Promise<boolean> {
   if (post.deletedAt) return false;
+  if (post.isHidden) {
+    if (post.authorId === viewerId) return true;
+    if (viewerRole === "PLATFORM_ADMIN" || viewerRole === "MODERATOR") return true;
+    return false;
+  }
   if (viewerId && post.authorId !== viewerId) {
     if (await isBlockedBetween(viewerId, post.authorId)) return false;
   }
@@ -38,12 +50,12 @@ export async function canViewPost(
   return false;
 }
 
-export async function loadPostForViewer(postId: string, viewerId: ViewerId) {
+export async function loadPostForViewer(postId: string, viewerId: ViewerId, viewerRole?: string | null) {
   const post = await prisma.post.findUnique({
     where: { id: postId },
-    select: { id: true, authorId: true, visibility: true, deletedAt: true },
+    select: { id: true, authorId: true, visibility: true, deletedAt: true, isHidden: true },
   });
   if (!post) return null;
-  if (!(await canViewPost(viewerId, post))) return null;
+  if (!(await canViewPost(viewerId, post, viewerRole))) return null;
   return post;
 }
