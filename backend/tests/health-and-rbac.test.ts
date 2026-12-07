@@ -37,7 +37,6 @@ describe("EthioConnect backend smoke, RBAC, and audit logs", () => {
   });
 
   it("returns paginated audit logs for PLATFORM_ADMIN and rejects invalid limit", async () => {
-
     const okRes = await request(app)
       .get("/api/admin/audit-logs?page=1&limit=5&action=user.suspended")
       .set("Authorization", `Bearer ${adminToken}`);
@@ -50,27 +49,38 @@ describe("EthioConnect backend smoke, RBAC, and audit logs", () => {
       .set("Authorization", `Bearer ${adminToken}`);
     expect(badRes.status).toBe(400);
   });
+
   it("rejects invalid page parameter on GET /api/admin/audit-logs with 400", async () => {
     const res = await request(app)
       .get("/api/admin/audit-logs?page=0")
       .set("Authorization", `Bearer ${adminToken}`);
     expect(res.status).toBe(400);
   });
+
   it("rejects non-numeric page=abc parameter on GET /api/admin/audit-logs with 400", async () => {
     const res = await request(app)
       .get("/api/admin/audit-logs?page=abc")
       .set("Authorization", `Bearer ${adminToken}`);
     expect(res.status).toBe(400);
   });
+
   it("rejects non-numeric limit=abc parameter on GET /api/admin/audit-logs with 400", async () => {
     const res = await request(app)
       .get("/api/admin/audit-logs?limit=abc")
       .set("Authorization", `Bearer ${adminToken}`);
     expect(res.status).toBe(400);
   });
+
   it("rejects negative page=-1 parameter on GET /api/admin/audit-logs with 400", async () => {
     const res = await request(app)
       .get("/api/admin/audit-logs?page=-1")
+      .set("Authorization", `Bearer ${adminToken}`);
+    expect(res.status).toBe(400);
+  });
+
+  it("rejects negative limit=-1 parameter on GET /api/admin/audit-logs with 400", async () => {
+    const res = await request(app)
+      .get("/api/admin/audit-logs?limit=-1")
       .set("Authorization", `Bearer ${adminToken}`);
     expect(res.status).toBe(400);
   });
