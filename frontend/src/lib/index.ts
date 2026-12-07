@@ -5,3 +5,4 @@ export * from "./admin.ts";
 export * from "./useAuth.ts";
 export * from "./useFeed.ts";
 export * from "./useAdmin.ts";
+export * from "./guards.ts";
