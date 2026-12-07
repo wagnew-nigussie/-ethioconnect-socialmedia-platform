@@ -1,16 +1,23 @@
 import { type FormEvent, useEffect, useState } from "react";
-import { useAuth, useFeed } from "./lib/index.ts";
+import { useAdmin, useAuth, useFeed } from "./lib/index.ts";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "/api";
 
 export default function App() {
   const { token, user, loading: authLoading, login, logout } = useAuth();
   const { posts, loading: feedLoading, error: feedError, loadFeed, publishPost } = useFeed();
+  const { logs, busy: adminBusy, error: adminError, loadAuditLogs, moderateUser, moderatePost } = useAdmin();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [content, setContent] = useState("");
+  const [targetUserId, setTargetUserId] = useState("");
+  const [modReason, setModReason] = useState("");
+  const [modDuration, setModDuration] = useState("1");
+  const [targetPostId, setTargetPostId] = useState("");
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [backendOk, setBackendOk] = useState<boolean | null>(null);
+
+  const isAdmin = user?.role === "PLATFORM_ADMIN";
 
   useEffect(() => {
     fetch(`${API_BASE}/health`)
@@ -48,6 +55,31 @@ export default function App() {
     }
   }
 
+  async function handleUserAction(action: "suspend" | "reinstate") {
+    if (!token || !targetUserId.trim() || !modReason.trim()) return;
+    setStatusMsg(null);
+    try {
+      await moderateUser(action, targetUserId.trim(), modReason.trim(), token, Number(modDuration) || 1);
+      setStatusMsg(`User ${action} completed.`);
+      await loadAuditLogs(20, token);
+    } catch (err) {
+      setStatusMsg(err instanceof Error ? err.message : "User moderation failed.");
+    }
+  }
+
+  async function handlePostAction(action: "hide" | "unhide") {
+    if (!token || !targetPostId.trim()) return;
+    setStatusMsg(null);
+    try {
+      await moderatePost(action, targetPostId.trim(), token);
+      setStatusMsg(`Post ${action} completed.`);
+      await loadFeed(token);
+      await loadAuditLogs(20, token);
+    } catch (err) {
+      setStatusMsg(err instanceof Error ? err.message : "Post moderation failed.");
+    }
+  }
+
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900 p-6">
       <div className="mx-auto max-w-2xl space-y-6">
@@ -79,6 +111,41 @@ export default function App() {
             <button type="submit" className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white">Publish</button>
           </form>
         )}
+
+        {token && isAdmin ? (
+          <section className="space-y-4 rounded-xl bg-white p-5 shadow-sm">
+            <div className="flex items-center justify-between">
+              <h2 className="font-semibold">Admin Moderation & Audit Logs</h2>
+              <button type="button" disabled={adminBusy} onClick={() => void loadAuditLogs(20, token)} className="rounded-lg border px-3 py-1.5 text-xs font-medium disabled:opacity-50">
+                {adminBusy ? "Working..." : "Load Audit Logs"}
+              </button>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-3">
+              <input value={targetUserId} onChange={(e) => setTargetUserId(e.target.value)} placeholder="Target user ID" className="rounded-lg border px-3 py-1.5 text-sm" />
+              <input value={modReason} onChange={(e) => setModReason(e.target.value)} placeholder="Reason" className="rounded-lg border px-3 py-1.5 text-sm" />
+              <input type="number" min={1} value={modDuration} onChange={(e) => setModDuration(e.target.value)} placeholder="Days" className="rounded-lg border px-3 py-1.5 text-sm" />
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" disabled={adminBusy} onClick={() => void handleUserAction("suspend")} className="rounded-lg bg-amber-700 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50">Suspend User</button>
+              <button type="button" disabled={adminBusy} onClick={() => void handleUserAction("reinstate")} className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50">Reinstate User</button>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <input value={targetPostId} onChange={(e) => setTargetPostId(e.target.value)} placeholder="Target post ID" className="flex-1 rounded-lg border px-3 py-1.5 text-sm" />
+              <button type="button" disabled={adminBusy} onClick={() => void handlePostAction("hide")} className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50">Hide Post</button>
+              <button type="button" disabled={adminBusy} onClick={() => void handlePostAction("unhide")} className="rounded-lg bg-slate-600 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50">Unhide Post</button>
+            </div>
+            {adminError && <p className="text-sm text-red-600">{adminError}</p>}
+            {logs.length > 0 && (
+              <ul className="space-y-2 border-t pt-3 text-xs">
+                {logs.map((entry) => (
+                  <li key={entry.id} className="rounded border border-slate-200 p-2">
+                    <span className="font-semibold">{entry.action}</span> — target: {entry.targetId ?? "n/a"} ({entry.createdAt})
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ) : null}
 
         {statusMsg && <p className="text-sm text-slate-700">{statusMsg}</p>}
         {feedError && <p className="text-sm text-red-600">{feedError}</p>}
