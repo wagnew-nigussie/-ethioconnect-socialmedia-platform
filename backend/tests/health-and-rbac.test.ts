@@ -60,4 +60,11 @@ describe("EthioConnect backend smoke, RBAC, and audit logs", () => {
       .set("Authorization", `Bearer ${adminToken}`);
     expect(res.status).toBe(400);
   });
+  it("rejects non-numeric limit=abc parameter on GET /api/admin/audit-logs with 400", async () => {
+    const adminToken = await loginAs("admin", "Password123!");
+    const res = await request(app)
+      .get("/api/admin/audit-logs?limit=abc")
+      .set("Authorization", `Bearer ${adminToken}`);
+    expect(res.status).toBe(400);
+  });
 });
