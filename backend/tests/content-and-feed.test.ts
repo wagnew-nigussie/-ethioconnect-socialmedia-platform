@@ -14,4 +14,9 @@ describe("Feed and content routes", () => {
     const res = await request(app).post("/api/posts").send({ content: "Unauthenticated test post" });
     expect([401, 403]).toContain(res.status);
   });
+
+  it("rejects empty post body on /api/posts with 400, 401, or 403", async () => {
+    const res = await request(app).post("/api/posts").send({});
+    expect([400, 401, 403]).toContain(res.status);
+  });
 });
