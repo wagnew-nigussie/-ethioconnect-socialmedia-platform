@@ -7,6 +7,8 @@ import {
   deletePostController,
 } from "./posts.controller.ts";
 import { likeController, unlikeController } from "./like.controller.ts";
+import { uploadPostImage } from "./post-upload.middleware.ts";
+import { attachMediaController, deleteMediaController } from "./post-media.controller.ts";
 
 export const postsRouter = Router();
 
@@ -15,3 +17,5 @@ postsRouter.patch("/:id", requireAuth, requireVerified, editPostController);
 postsRouter.delete("/:id", requireAuth, requireVerified, deletePostController);
 postsRouter.post("/:id/like", requireAuth, likeController);
 postsRouter.delete("/:id/like", requireAuth, unlikeController);
+postsRouter.post("/:id/media", requireAuth, requireVerified, uploadPostImage, attachMediaController);
+postsRouter.delete("/:id/media/:mediaId", requireAuth, requireVerified, deleteMediaController);
