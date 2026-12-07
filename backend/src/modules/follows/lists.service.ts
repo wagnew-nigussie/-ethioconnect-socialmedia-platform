@@ -7,7 +7,7 @@ export type ListDirection = "followers" | "following";
 
 export type ListResult =
   | { ok: true; items: unknown[]; nextCursor: string | null }
-  | { ok: false; reason: "not_found" | "not_visible" };
+  | { ok: false; reason: "not_found" };
 
 export async function listFollows(
   targetUsername: string,
@@ -16,9 +16,8 @@ export async function listFollows(
   cursor: string | undefined,
   limit: number,
 ): Promise<ListResult> {
-  const check = await canViewUserProfileLists(viewerId, targetUsername);
-  if (!check.targetId) return { ok: false, reason: "not_found" };
-  if (!check.visible) return { ok: false, reason: "not_visible" };
+    const check = await canViewUserProfileLists(viewerId, targetUsername);
+  if (!check.targetId || !check.visible) return { ok: false, reason: "not_found" };
 
   const where =
     direction === "followers"

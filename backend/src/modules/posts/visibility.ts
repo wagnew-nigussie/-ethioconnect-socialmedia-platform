@@ -38,23 +38,6 @@ export async function canViewPost(
   return false;
 }
 
-export function visibilityWhereClause(viewerId: ViewerId) {
-  if (!viewerId) {
-    return { visibility: "PUBLIC" as const, deletedAt: null };
-  }
-  return {
-    deletedAt: null,
-    OR: [
-      { visibility: "PUBLIC" as const },
-      { authorId: viewerId },
-      {
-        visibility: "FOLLOWERS" as const,
-        author: { followers: { some: { followerId: viewerId, status: "accepted" } } },
-      },
-    ],
-  };
-}
-
 export async function loadPostForViewer(postId: string, viewerId: ViewerId) {
   const post = await prisma.post.findUnique({
     where: { id: postId },

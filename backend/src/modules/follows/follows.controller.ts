@@ -20,7 +20,6 @@ export async function followController(req: Request, res: Response, next: NextFu
         self: { status: 400, message: "You cannot follow yourself" },
         not_found: { status: 404, message: "User not found" },
         blocked: { status: 403, message: "Cannot follow this user" },
-        already_following: { status: 200, message: "Already following" },
       };
       const r = map[result.reason];
       return res.status(r.status).json({ error: { message: r.message, status: r.status } });
